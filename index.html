@@ -25,16 +25,20 @@ body{background:var(--paper);color:var(--ink);font-size:17px;line-height:1.5;ove
 <style>
 main{position:relative;height:100svh;min-height:540px}
 #map{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer}
-#back{position:absolute;top:6px;right:6px;width:48px;height:48px;padding:0;border:0;background:transparent;font-size:26px;line-height:1;color:var(--paper);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .5s;z-index:2}
+#back{position:absolute;top:6px;right:6px;width:48px;height:48px;padding:0;border:0;background:transparent;font-size:28px;line-height:1;color:var(--ochre);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .5s;z-index:2}
 body.end #back{opacity:1;pointer-events:auto}
 svg text{font:500 13px Roboto,system-ui,sans-serif}
+.ping{opacity:0;transform-box:fill-box;transform-origin:center}
+body.end .ping{animation:ping 2s ease-out 1.6s infinite}body.seen .ping{display:none}
+@keyframes ping{0%{opacity:.9;transform:scale(.5)}100%{opacity:0;transform:scale(1.6)}}
+#flaghit{cursor:pointer;outline:none}
 .lab{fill:var(--paper);paint-order:stroke;stroke:var(--deep);stroke-width:4px;stroke-linejoin:round}
 </style>
 <main>
  <button id="back" type="button" aria-label="Zurück zum Ausschnitt" title="Zurück zum Ausschnitt">↺</button>
  <svg id="map" aria-hidden="true">
   <defs>
-   <linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".52" stop-color="#fff"/><stop offset=".78" stop-color="#4a4a4a"/><stop offset="1" stop-color="#333"/></linearGradient>
+   <linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".44" stop-color="#fff"/><stop id="fs1" offset=".63" stop-color="#fff"/><stop id="fs2" offset="1" stop-color="#fff"/></linearGradient>
    <mask id="fade" maskUnits="userSpaceOnUse" x="0" y="0" width="4000" height="4000"><rect id="fr" width="100" height="100" fill="url(#fg)"/></mask>
   </defs>
   <g mask="url(#fade)"><g id="tcam"><g id="topo" fill="none"></g></g></g>
@@ -54,13 +58,15 @@ body.end .fin{opacity:1;transform:none;pointer-events:auto}
 .sign .pole{width:5px;background:var(--paper);margin-right:6px;border-radius:2px}
 .sign .arm{display:flex;align-items:center;gap:14px;min-height:56px;padding:0 44px 0 20px;background:var(--ochre);font-weight:700;font-size:20px;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 50%,calc(100% - 22px) 100%,0 100%)}
 .sign:hover .arm{filter:brightness(1.05)}
-.sc{position:relative;height:46px;touch-action:none;cursor:ew-resize}
+.sc{position:relative;max-width:360px;height:46px;touch-action:none;cursor:ew-resize}
 body.end .sc{cursor:default}
 .bar{position:absolute;bottom:12px;height:7px;display:flex}
 .bar i{flex:1;position:relative;border:1.5px solid;border-right-width:0;overflow:hidden}.bar i:last-child{border-right-width:1.5px}
 .bar b{position:absolute;inset:0;opacity:0}
 .tri{position:absolute;bottom:20px;width:44px;height:24px;margin-left:-22px;display:flex;justify-content:center;align-items:flex-end;transition:opacity .4s}
-.tri svg{width:18px;height:14px;display:block}
+.tri svg{width:18px;height:14px;display:block;transform-origin:50% 100%}
+.tri.hint svg{animation:tp 1.6s ease-in-out infinite}
+@keyframes tp{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.28);opacity:.7}}
 body.end .tri{opacity:0;pointer-events:none}
 .who{margin:0 0 6px;font-size:19px;font-weight:700;color:var(--sage)}
 .who,.fin h1{text-shadow:0 0 2px var(--deep),0 0 8px var(--deep),0 0 16px var(--deep)}
@@ -68,12 +74,37 @@ body.end .tri{opacity:0;pointer-events:none}
  <div class="panel">
   <div class="fin">
    <p class="who">Christiane Schwab</p>
-   <h1>Wanderkarten für komplexes Wissen.</h1>
+   <h1>Wanderkarten für Lernerfahrungen.</h1>
    <a class="sign" href="https://view.genially.com/6a6b31ad4330970df62cd719"><span class="pole"></span><span class="arm">Portfolio <span aria-hidden="true">→</span></span></a>
   </div>
   <div class="sc" id="sc">
    <div class="bar" id="bar"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
    <div class="tri" id="tri" role="slider" tabindex="0" aria-label="Maßstab: nach rechts schieben zum Herauszoomen" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 18 14" aria-hidden="true"><path d="M1 1h16L9 13z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+  </div>
+ </div>
+<style>
+.pop{position:absolute;inset:0;z-index:5;opacity:0;transition:opacity .2s}
+.pop.on{opacity:1}.pop[hidden]{display:none}
+.card{position:absolute;width:min(290px,calc(100% - 32px));background:var(--paper);color:var(--ink);border-radius:14px;padding:18px 18px 16px;box-shadow:0 10px 30px rgba(20,30,40,.28);transform:translateY(6px);transition:transform .2s}
+.pop.on .card{transform:none}
+.card::before{content:"";position:absolute;top:-8px;left:var(--ax,50%);width:16px;height:16px;margin-left:-8px;background:var(--paper);transform:rotate(45deg);border-radius:3px}
+.card.up::before{top:auto;bottom:-8px}
+.card h2{position:relative;margin:0 34px 6px 0;font-size:20px;line-height:1.12;font-weight:700;text-wrap:balance}
+.card p.t{position:relative;margin:0 0 14px;font-size:15px;color:var(--plum)}
+.acts{position:relative;display:flex;flex-direction:column;gap:8px}
+.mail{display:flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border-radius:20px;background:var(--ochre);color:var(--ink);font-size:14px;font-weight:700;text-decoration:none;overflow-wrap:anywhere}
+.li{display:flex;align-items:center;justify-content:center;min-height:40px;border-radius:20px;border:1.5px solid var(--plum);color:var(--plum);font-size:14px;font-weight:500;text-decoration:none}
+#px{position:absolute;top:4px;right:4px;width:44px;height:44px;border:0;background:transparent;font-size:24px;line-height:1;color:var(--ink);cursor:pointer}
+</style>
+ <div class="pop" id="pop" hidden>
+  <div class="card" id="card" role="dialog" aria-labelledby="popt">
+   <button id="px" type="button" aria-label="Schließen">×</button>
+   <h2 id="popt">Interesse an gemeinsamen Touren?</h2>
+   <p class="t">Ich freue mich über eine Nachricht.</p>
+   <div class="acts">
+    <a class="mail" href="mailto:c-schwab@outlook.de">c-schwab@outlook.de</a>
+    <a class="li" href="https://linkedin.com/in/c-schwab">LinkedIn</a>
+   </div>
   </div>
  </div>
 </main>
@@ -85,18 +116,20 @@ const $=id=>document.getElementById(id);
 const svg=$('map'),world=$('world'),tcam=$('tcam'),fr=$('fr'),topo=$('topo'),trail=$('trail'),cas=$('case'),wps=$('wps'),sc=$('sc'),bar=$('bar'),tri=$('tri');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const Z0=3.6,F0=[.26,.5],LZ=Math.log(Z0),M=.36;
-let W=0,H=0,e=0,anim=0,full=0;
+let W=0,H=0,e=0,anim=0,full=0,flag=[0,0],touched=false;const O=9;
 const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
 const cl=x=>Math.max(0,Math.min(1,x));
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const mix=(a,b,t)=>{const A=hex(a),B=hex(b);return'rgb('+A.map((x,i)=>Math.round(x+(B[i]-x)*t)).join(',')+')'};
-const Y=y=>.08+y*.52,ROUTE=[[.0,1.01],[.1,.96],[.19,.975],[.29,.915],[.28,.85],[.2,.8],[.17,.755],[.23,.715],[.34,.695],[.43,.705],[.5,.655],[.585,.63],[.635,.585],[.6,.55],[.51,.525],[.47,.495],[.52,.46],[.61,.445],[.68,.415],[.675,.375],[.6,.35],[.585,.315],[.64,.29],[.69,.265],[.66,.24],[.71,.21]].map(p=>[p[0],Y(p[1])]);
+let YM=.6;const Y=y=>.08+y*(YM-.08),RAW=[[.0,1.01],[.1,.96],[.19,.975],[.29,.915],[.28,.85],[.2,.8],[.17,.755],[.23,.715],[.34,.695],[.43,.705],[.5,.655],[.585,.63],[.635,.585],[.6,.55],[.51,.525],[.47,.495],[.52,.46],[.61,.445],[.68,.415],[.675,.375],[.6,.35],[.585,.315],[.64,.29],[.69,.265],[.66,.24],[.71,.21]];
 const WP=[[6,'Gelände erkunden','#ad79aa'],[12,'Wegweiser setzen','#9dc1a6'],[19,'Route planen','#9db0c4']];
 function height(x,y){const m=Math.min(W,H),g=(px,py,sx,sy,r,a)=>{const dx=(x-px)*W/m,dy=(y-py)*H/m,c=Math.cos(r),n=Math.sin(r),X=dx*c+dy*n,Z=-dx*n+dy*c;return a*Math.exp(-(X*X/(2*sx*sx)+Z*Z/(2*sy*sy)))};
- return g(.71,Y(.21),.215,.135,-.45,1)+g(.22,Y(.36),.13,.13,0,.55)+g(.5,Y(.62),.2,.2,0,.38)+g(.85,.86,.14,.14,0,.4)+g(.15,.9,.12,.12,0,.3)+g(.95,Y(.45),.1,.1,0,.3)+.035*Math.sin(9*x+2*y)+.025*Math.sin(13*y-5*x+1)+.02*Math.sin(21*x+17*y)}
+ return g(.71,Y(.21),.215,.135,-.45,1)+g(.22,Y(.36),.13,.13,0,.55)+g(.5,Y(.62),.2,.2,0,.38)+g(.85,.86,.14,.14,0,.4)+g(.15,.9,.12,.12,0,.3)+g(.9,Y(.52),.075,.065,0,.36)+.035*Math.sin(9*x+2*y)+.025*Math.sin(13*y-5*x+1)+.02*Math.sin(21*x+17*y)}
 function summit(){let b=[0,0,-1];for(let i=0;i<=80;i++)for(let j=0;j<=80;j++){const x=.55+i/80*.3,y=Y(.05)+j/80*(Y(.4)-Y(.05)),h=height(x,y);if(h>b[2])b=[x,y,h]}return b}
 function build(){
  W=svg.clientWidth;H=svg.clientHeight;full=sc.clientWidth;fr.setAttribute('width',W);fr.setAttribute('height',H);
+ {const fin=document.querySelector('.fin'),ft=fin.getBoundingClientRect().top-svg.getBoundingClientRect().top-12;YM=Math.max(.42,Math.min(.62,(ft-34)/H))}
+ const ROUTE=RAW.map(p=>[p[0],Y(p[1])]);
  if(window.d3){
   const cols=140,cell=W/cols,rows=Math.ceil(H/cell)+1,vals=new Float64Array(cols*rows);
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)vals[j*cols+i]=height((i+.5)/cols,(j+.5)*cell/H);
@@ -113,9 +146,9 @@ function build(){
   rl=d3.line().curve(d3.curveBasis)(S)}
  trail.setAttribute('d',rl);cas.setAttribute('d',rl);
  const near=p=>S.length?S.reduce((b,q)=>Math.hypot(q[0]-p[0],q[1]-p[1])<Math.hypot(b[0]-p[0],b[1]-p[1])?q:b,S[0]):p;
- const s=S.length?S[S.length-1]:P[P.length-1];
+ const s=S.length?S[S.length-1]:P[P.length-1];flag=[s[0],s[1]];
  wps.innerHTML=WP.map(([i,l,c])=>{const p=near(P[i]),r=p[0]<W*.5;return'<g><circle cx="'+p[0]+'" cy="'+p[1]+'" r="6.5" fill="var(--paper)" stroke="var(--deep)" stroke-width="2.5"/><text class="lab" x="'+(r?p[0]+15:p[0]-15)+'" y="'+(p[1]+4.5)+'" text-anchor="'+(r?'start':'end')+'">'+l+'</text></g>'}).join('')+
-  '<path d="M'+s[0]+' '+s[1]+'v-30l20 8-20 8" fill="var(--mauve)" stroke="var(--paper)" stroke-width="2" stroke-linejoin="round"/><circle cx="'+s[0]+'" cy="'+s[1]+'" r="4.5" fill="var(--paper)"/>';
+  '<circle class="ping" cx="'+(s[0]+9)+'" cy="'+(s[1]-20)+'" r="16" fill="none" stroke="var(--mauve)" stroke-width="2"/><path d="M'+s[0]+' '+s[1]+'v-30l20 8-20 8" fill="var(--mauve)" stroke="var(--paper)" stroke-width="2" stroke-linejoin="round"/><circle cx="'+s[0]+'" cy="'+s[1]+'" r="4.5" fill="var(--paper)"/><circle id="flaghit" cx="'+(s[0]+8)+'" cy="'+(s[1]-16)+'" r="26" fill="transparent" tabindex="0" role="button" aria-label="Gipfelbuch öffnen"/>';
  paint();
 }
 function paint(){
@@ -123,6 +156,7 @@ function paint(){
  const tf='translate('+(W/2)+' '+(H/2)+') scale('+z.toFixed(4)+') translate('+(-fx)+' '+(-fy)+')';world.setAttribute('transform',tf);tcam.setAttribute('transform',tf);
  const t=cl((e-.45)/.45),bg=mix('#fffbfb','#50657a',t);
  document.body.style.background=bg;
+ $('fs1').setAttribute('stop-color',mix('#ffffff','#262626',t));$('fs2').setAttribute('stop-color',mix('#ffffff','#141414',t));
  topo.querySelectorAll('.c').forEach(p=>{p.setAttribute('stroke',mix('#9dc1a6','#fffbfb',t));p.setAttribute('stroke-opacity',(1-.6*t).toFixed(2));p.setAttribute('stroke-width',(1.1/z).toFixed(3));});
  topo.querySelectorAll('.ix').forEach(p=>{p.setAttribute('stroke',mix('#7fa98a','#fffbfb',t));p.setAttribute('stroke-opacity',(1-.38*t).toFixed(2));p.setAttribute('stroke-width',(2.2/z).toFixed(3))});
  const tw=(3.2+2.2*(z-1)/(Z0-1))/z;
@@ -130,19 +164,29 @@ function paint(){
  trail.setAttribute('stroke-dasharray',(tw*3).toFixed(2)+' '+(tw*2.1).toFixed(2));
  cas.setAttribute('stroke',bg);cas.setAttribute('stroke-width',(tw*2.4).toFixed(3));
  wps.style.opacity=cl((e-.85)/.15);
- const w=full-e*full*(1-M);bar.style.width=w+'px';bar.style.left='0px';tri.style.left=(e*full*M)+'px';
+ const w=full-e*full*(1-M);bar.style.width=w+'px';bar.style.left='0px';tri.style.left=(O+e*(full*M-O))+'px';tri.classList.toggle('hint',e<.01&&!touched);
  const SEG=['#9db0c4','#ad79aa','#9dc1a6','#e2c77a'];[...bar.children].forEach((c,i)=>{const k=cl((e-i*.1)/.6);c.style.borderColor=mix('#6b2d5c',SEG[i],k);c.style.background=i%2?'transparent':mix('#6b2d5c','#50657a',t);c.firstChild.style.opacity=k.toFixed(3);c.firstChild.style.background=SEG[i]});tri.style.color=mix('#6b2d5c','#fffbfb',t);
  tri.setAttribute('aria-valuenow',Math.round(e*100));
  document.body.classList.toggle('end',e>=.985);
 }
 function to(goal,dur){cancelAnimationFrame(anim);const from=e,t0=performance.now();const step=now=>{const k=cl((now-t0)/dur);e=from+(goal-from)*ease(k);paint();if(k<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
-function setP(x){e=cl(x/(full*M));if(e>.97)e=1;paint()}
+function setP(x){e=cl((x-O)/(full*M-O));if(e>.97)e=1;paint()}
 let drag=null;
-sc.addEventListener('pointerdown',ev=>{if(document.body.classList.contains('end'))return;cancelAnimationFrame(anim);ev.preventDefault();drag={x:ev.clientX,p:e*full*M};try{sc.setPointerCapture(ev.pointerId)}catch(_){}});
+sc.addEventListener('pointerdown',ev=>{if(document.body.classList.contains('end'))return;cancelAnimationFrame(anim);ev.preventDefault();touched=true;drag={x:ev.clientX,p:O+e*(full*M-O)};try{sc.setPointerCapture(ev.pointerId)}catch(_){}});
 sc.addEventListener('pointermove',ev=>{if(drag)setP(drag.p+(ev.clientX-drag.x))});
 const up=()=>{drag=null};sc.addEventListener('pointerup',up);sc.addEventListener('pointercancel',up);sc.addEventListener('lostpointercapture',up);
 tri.addEventListener('keydown',ev=>{const k={ArrowRight:.1,ArrowUp:.1,ArrowLeft:-.1,ArrowDown:-.1}[ev.key];if(k!==undefined){ev.preventDefault();cancelAnimationFrame(anim);e=cl(e+k);if(e>.97)e=1;paint()}else if(ev.key==='Enter'){to(1,reduce?1:2200)}});
-svg.addEventListener('click',()=>{if(e<.985)to(1,reduce?1:2200)});
+svg.addEventListener('click',ev=>{if(e<.985){to(1,reduce?1:2200);return}if(ev.target.id==='flaghit')openPop()});
+svg.addEventListener('keydown',ev=>{if(ev.target.id==='flaghit'&&e>=.985&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();openPop()}});
+const pop=$('pop');let lastFocus=null;
+function place(){const c=$('card'),cw=c.offsetWidth,ch=c.offsetHeight,fx=flag[0]+9,left=Math.max(16,Math.min(W-cw-16,fx-cw*.7));let top=flag[1]+14;
+ c.classList.remove('up');if(top+ch>H-16){top=Math.max(16,flag[1]-38-ch-12);c.classList.add('up')}
+ c.style.left=left+'px';c.style.top=top+'px';c.style.setProperty('--ax',Math.max(18,Math.min(cw-18,fx-left))+'px')}
+function openPop(){lastFocus=document.activeElement;pop.hidden=false;place();document.body.classList.add('seen');requestAnimationFrame(()=>pop.classList.add('on'));$('px').focus()}
+function closePop(){pop.classList.remove('on');setTimeout(()=>{pop.hidden=true},250);if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+$('px').addEventListener('click',closePop);
+pop.addEventListener('click',ev=>{if(ev.target===pop)closePop()});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!pop.hidden)closePop()});
 $('back').addEventListener('click',()=>to(0,reduce?1:1400));
 const ro=new ResizeObserver(()=>{if(Math.abs(svg.clientWidth-W)>1||Math.abs(svg.clientHeight-H)>1||Math.abs(sc.clientWidth-full)>1)build()});ro.observe(svg);ro.observe(sc);
 build();
