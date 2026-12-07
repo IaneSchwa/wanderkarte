@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wanderkarte · Christiane Schwab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: still, wenige Worte. IDEA: eine Wanderkarte – vom Ausschnitt zur ganzen Route; der Maßstab ist der Regler.
+   PICTURE: Höhenlinien aus einem Geländemodell, Weg mit Serpentinen zum Gipfel, Ocker-Wegweiser.
+   COLOUR & TYPE: #fffbfb → Tiefblau #50657a; #9db0c4 #ad79aa #9dc1a6 #e2c77a; Schrift #34353a / #6b2d5c; Roboto.
+   LAYOUT: ein Bildschirm; Karte füllt alles, unten Maßstab + Name, am Ende Satz + Wegweiser darüber. */
+:root{color-scheme:light;--paper:#fffbfb;--deep:#50657a;--ink:#34353a;--plum:#6b2d5c;--blue:#9db0c4;--mauve:#ad79aa;--sage:#9dc1a6;--ochre:#e2c77a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body,button{font-family:Roboto,system-ui,sans-serif}
+body{background:var(--paper);color:var(--ink);font-size:17px;line-height:1.5;overflow:hidden}
+:focus-visible{outline:3px solid var(--plum);outline-offset:3px;border-radius:6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+main{position:relative;height:100svh;min-height:540px}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer}
+#back{position:absolute;top:6px;right:6px;width:48px;height:48px;padding:0;border:0;background:transparent;font-size:26px;line-height:1;color:var(--paper);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .5s;z-index:2}
+body.end #back{opacity:1;pointer-events:auto}
+svg text{font:500 13px Roboto,system-ui,sans-serif}
+.lab{fill:var(--paper);paint-order:stroke;stroke:var(--deep);stroke-width:4px;stroke-linejoin:round}
+</style>
+<main>
+ <button id="back" type="button" aria-label="Zurück zum Ausschnitt" title="Zurück zum Ausschnitt">↺</button>
+ <svg id="map" aria-hidden="true">
+  <defs>
+   <linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".52" stop-color="#fff"/><stop offset=".78" stop-color="#4a4a4a"/><stop offset="1" stop-color="#333"/></linearGradient>
+   <mask id="fade" maskUnits="userSpaceOnUse" x="0" y="0" width="4000" height="4000"><rect id="fr" width="100" height="100" fill="url(#fg)"/></mask>
+  </defs>
+  <g mask="url(#fade)"><g id="tcam"><g id="topo" fill="none"></g></g></g>
+  <g id="world">
+   <path id="case" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+   <path id="trail" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+   <g id="wps"></g>
+  </g>
+ </svg>
+
+<style>
+.panel{position:absolute;left:0;right:0;bottom:0;padding:0 max(5vw,20px) max(48px,calc(env(safe-area-inset-bottom) + 24px));z-index:2}
+.fin{position:absolute;left:max(5vw,20px);right:max(5vw,20px);bottom:100%;padding-bottom:18px;opacity:0;transform:translateY(12px);transition:opacity .6s .2s,transform .6s .2s;pointer-events:none}
+body.end .fin{opacity:1;transform:none;pointer-events:auto}
+.fin h1{margin:0 0 18px;color:var(--paper);font-size:clamp(28px,5.5vw,42px);line-height:1.06;text-wrap:balance;font-weight:700;max-width:12em}
+.sign{display:inline-flex;align-items:stretch;text-decoration:none;color:var(--ink)}
+.sign .pole{width:5px;background:var(--paper);margin-right:6px;border-radius:2px}
+.sign .arm{display:flex;align-items:center;gap:14px;min-height:56px;padding:0 44px 0 20px;background:var(--ochre);font-weight:700;font-size:20px;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 50%,calc(100% - 22px) 100%,0 100%)}
+.sign:hover .arm{filter:brightness(1.05)}
+.sc{position:relative;height:46px;touch-action:none;cursor:ew-resize}
+body.end .sc{cursor:default}
+.bar{position:absolute;bottom:12px;height:7px;display:flex}
+.bar i{flex:1;position:relative;border:1.5px solid;border-right-width:0;overflow:hidden}.bar i:last-child{border-right-width:1.5px}
+.bar b{position:absolute;inset:0;opacity:0}
+.tri{position:absolute;bottom:20px;width:44px;height:24px;margin-left:-22px;display:flex;justify-content:center;align-items:flex-end;transition:opacity .4s}
+.tri svg{width:18px;height:14px;display:block}
+body.end .tri{opacity:0;pointer-events:none}
+.who{margin:0 0 6px;font-size:19px;font-weight:700;color:var(--sage)}
+.who,.fin h1{text-shadow:0 0 2px var(--deep),0 0 8px var(--deep),0 0 16px var(--deep)}
+</style>
+ <div class="panel">
+  <div class="fin">
+   <p class="who">Christiane Schwab</p>
+   <h1>Wanderkarten für komplexes Wissen.</h1>
+   <a class="sign" href="https://view.genially.com/6a6b31ad4330970df62cd719"><span class="pole"></span><span class="arm">Portfolio <span aria-hidden="true">→</span></span></a>
+  </div>
+  <div class="sc" id="sc">
+   <div class="bar" id="bar"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
+   <div class="tri" id="tri" role="slider" tabindex="0" aria-label="Maßstab: nach rechts schieben zum Herauszoomen" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 18 14" aria-hidden="true"><path d="M1 1h16L9 13z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+  </div>
+ </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const svg=$('map'),world=$('world'),tcam=$('tcam'),fr=$('fr'),topo=$('topo'),trail=$('trail'),cas=$('case'),wps=$('wps'),sc=$('sc'),bar=$('bar'),tri=$('tri');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const Z0=3.6,F0=[.26,.5],LZ=Math.log(Z0),M=.36;
+let W=0,H=0,e=0,anim=0,full=0;
+const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const cl=x=>Math.max(0,Math.min(1,x));
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,t)=>{const A=hex(a),B=hex(b);return'rgb('+A.map((x,i)=>Math.round(x+(B[i]-x)*t)).join(',')+')'};
+const Y=y=>.08+y*.52,ROUTE=[[.0,1.01],[.1,.96],[.19,.975],[.29,.915],[.28,.85],[.2,.8],[.17,.755],[.23,.715],[.34,.695],[.43,.705],[.5,.655],[.585,.63],[.635,.585],[.6,.55],[.51,.525],[.47,.495],[.52,.46],[.61,.445],[.68,.415],[.675,.375],[.6,.35],[.585,.315],[.64,.29],[.69,.265],[.66,.24],[.71,.21]].map(p=>[p[0],Y(p[1])]);
+const WP=[[6,'Gelände erkunden','#ad79aa'],[12,'Wegweiser setzen','#9dc1a6'],[19,'Route planen','#9db0c4']];
+function height(x,y){const m=Math.min(W,H),g=(px,py,sx,sy,r,a)=>{const dx=(x-px)*W/m,dy=(y-py)*H/m,c=Math.cos(r),n=Math.sin(r),X=dx*c+dy*n,Z=-dx*n+dy*c;return a*Math.exp(-(X*X/(2*sx*sx)+Z*Z/(2*sy*sy)))};
+ return g(.71,Y(.21),.215,.135,-.45,1)+g(.22,Y(.36),.13,.13,0,.55)+g(.5,Y(.62),.2,.2,0,.38)+g(.85,.86,.14,.14,0,.4)+g(.15,.9,.12,.12,0,.3)+g(.95,Y(.45),.1,.1,0,.3)+.035*Math.sin(9*x+2*y)+.025*Math.sin(13*y-5*x+1)+.02*Math.sin(21*x+17*y)}
+function summit(){let b=[0,0,-1];for(let i=0;i<=80;i++)for(let j=0;j<=80;j++){const x=.55+i/80*.3,y=Y(.05)+j/80*(Y(.4)-Y(.05)),h=height(x,y);if(h>b[2])b=[x,y,h]}return b}
+function build(){
+ W=svg.clientWidth;H=svg.clientHeight;full=sc.clientWidth;fr.setAttribute('width',W);fr.setAttribute('height',H);
+ if(window.d3){
+  const cols=140,cell=W/cols,rows=Math.ceil(H/cell)+1,vals=new Float64Array(cols*rows);
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)vals[j*cols+i]=height((i+.5)/cols,(j+.5)*cell/H);
+  const line=d3.line().curve(d3.curveBasisClosed);
+  topo.innerHTML=d3.contours().size([cols,rows]).thresholds(d3.range(.06,1.2,.055))(vals).map((c,k)=>{let d='';c.coordinates.forEach(poly=>poly.forEach(r=>{if(r.length>4)d+=line(r.map(p=>[p[0]*cell,p[1]*cell]))}));return d?'<path class="'+(k%5===4?'ix':'c')+'"'+(k%5===2?' stroke-dasharray="4 3.2"':'')+' d="'+d+'"/>':''}).join('');
+ }
+ const top=summit(),P=ROUTE.slice(0,23).map(p=>[p[0]*W,p[1]*H]);{const l=P[P.length-1],tx=top[0]*W,ty=top[1]*H;P.push([l[0]+(tx-l[0])*.55+(ty-l[1])*.18,l[1]+(ty-l[1])*.55-(tx-l[0])*.18],[tx,ty])}let rl=window.d3?d3.line().curve(d3.curveCatmullRom.alpha(.5))(P):'M'+P.join('L');
+ trail.setAttribute('d',rl);
+ let S=[];
+ if(window.d3&&trail.getTotalLength){const L=trail.getTotalLength(),n=Math.max(60,Math.round(L/3));let prev=trail.getPointAtLength(0);
+  for(let k=0;k<=n;k++){const d=k/n*L,q=trail.getPointAtLength(d),nx=trail.getPointAtLength(Math.min(L,d+1)),tx=nx.x-q.x,ty=nx.y-q.y,tl=Math.hypot(tx,ty)||1,
+   a=(2.2*Math.sin(d/23)+1.4*Math.sin(d/9.7+1)+.8*Math.sin(d/4.1+2))*Math.max(0,Math.min(1,d/40,(L-d)/40));
+   S.push([q.x-ty/tl*a,q.y+tx/tl*a])}
+  rl=d3.line().curve(d3.curveBasis)(S)}
+ trail.setAttribute('d',rl);cas.setAttribute('d',rl);
+ const near=p=>S.length?S.reduce((b,q)=>Math.hypot(q[0]-p[0],q[1]-p[1])<Math.hypot(b[0]-p[0],b[1]-p[1])?q:b,S[0]):p;
+ const s=S.length?S[S.length-1]:P[P.length-1];
+ wps.innerHTML=WP.map(([i,l,c])=>{const p=near(P[i]),r=p[0]<W*.5;return'<g><circle cx="'+p[0]+'" cy="'+p[1]+'" r="6.5" fill="var(--paper)" stroke="var(--deep)" stroke-width="2.5"/><text class="lab" x="'+(r?p[0]+15:p[0]-15)+'" y="'+(p[1]+4.5)+'" text-anchor="'+(r?'start':'end')+'">'+l+'</text></g>'}).join('')+
+  '<path d="M'+s[0]+' '+s[1]+'v-30l20 8-20 8" fill="var(--mauve)" stroke="var(--paper)" stroke-width="2" stroke-linejoin="round"/><circle cx="'+s[0]+'" cy="'+s[1]+'" r="4.5" fill="var(--paper)"/>';
+ paint();
+}
+function paint(){
+ const z=Math.exp(LZ*(1-e)),fx=(F0[0]+(.5-F0[0])*e)*W,fy=(F0[1]+(.5-F0[1])*e)*H;
+ const tf='translate('+(W/2)+' '+(H/2)+') scale('+z.toFixed(4)+') translate('+(-fx)+' '+(-fy)+')';world.setAttribute('transform',tf);tcam.setAttribute('transform',tf);
+ const t=cl((e-.45)/.45),bg=mix('#fffbfb','#50657a',t);
+ document.body.style.background=bg;
+ topo.querySelectorAll('.c').forEach(p=>{p.setAttribute('stroke',mix('#9dc1a6','#fffbfb',t));p.setAttribute('stroke-opacity',(1-.6*t).toFixed(2));p.setAttribute('stroke-width',(1.1/z).toFixed(3));});
+ topo.querySelectorAll('.ix').forEach(p=>{p.setAttribute('stroke',mix('#7fa98a','#fffbfb',t));p.setAttribute('stroke-opacity',(1-.38*t).toFixed(2));p.setAttribute('stroke-width',(2.2/z).toFixed(3))});
+ const tw=(3.2+2.2*(z-1)/(Z0-1))/z;
+ trail.setAttribute('stroke',mix('#ad79aa','#e2c77a',t));trail.setAttribute('stroke-width',tw.toFixed(3));
+ trail.setAttribute('stroke-dasharray',(tw*3).toFixed(2)+' '+(tw*2.1).toFixed(2));
+ cas.setAttribute('stroke',bg);cas.setAttribute('stroke-width',(tw*2.4).toFixed(3));
+ wps.style.opacity=cl((e-.85)/.15);
+ const w=full-e*full*(1-M);bar.style.width=w+'px';bar.style.left='0px';tri.style.left=(e*full*M)+'px';
+ const SEG=['#9db0c4','#ad79aa','#9dc1a6','#e2c77a'];[...bar.children].forEach((c,i)=>{const k=cl((e-i*.1)/.6);c.style.borderColor=mix('#6b2d5c',SEG[i],k);c.style.background=i%2?'transparent':mix('#6b2d5c','#50657a',t);c.firstChild.style.opacity=k.toFixed(3);c.firstChild.style.background=SEG[i]});tri.style.color=mix('#6b2d5c','#fffbfb',t);
+ tri.setAttribute('aria-valuenow',Math.round(e*100));
+ document.body.classList.toggle('end',e>=.985);
+}
+function to(goal,dur){cancelAnimationFrame(anim);const from=e,t0=performance.now();const step=now=>{const k=cl((now-t0)/dur);e=from+(goal-from)*ease(k);paint();if(k<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
+function setP(x){e=cl(x/(full*M));if(e>.97)e=1;paint()}
+let drag=null;
+sc.addEventListener('pointerdown',ev=>{if(document.body.classList.contains('end'))return;cancelAnimationFrame(anim);ev.preventDefault();drag={x:ev.clientX,p:e*full*M};try{sc.setPointerCapture(ev.pointerId)}catch(_){}});
+sc.addEventListener('pointermove',ev=>{if(drag)setP(drag.p+(ev.clientX-drag.x))});
+const up=()=>{drag=null};sc.addEventListener('pointerup',up);sc.addEventListener('pointercancel',up);sc.addEventListener('lostpointercapture',up);
+tri.addEventListener('keydown',ev=>{const k={ArrowRight:.1,ArrowUp:.1,ArrowLeft:-.1,ArrowDown:-.1}[ev.key];if(k!==undefined){ev.preventDefault();cancelAnimationFrame(anim);e=cl(e+k);if(e>.97)e=1;paint()}else if(ev.key==='Enter'){to(1,reduce?1:2200)}});
+svg.addEventListener('click',()=>{if(e<.985)to(1,reduce?1:2200)});
+$('back').addEventListener('click',()=>to(0,reduce?1:1400));
+const ro=new ResizeObserver(()=>{if(Math.abs(svg.clientWidth-W)>1||Math.abs(svg.clientHeight-H)>1||Math.abs(sc.clientWidth-full)>1)build()});ro.observe(svg);ro.observe(sc);
+build();
+if(!reduce)setTimeout(()=>{if(e===0){to(.12,550);setTimeout(()=>{if(e<.13)to(0,550)},700)}},1400);
+}
+</script>
+</body>
+</html>
